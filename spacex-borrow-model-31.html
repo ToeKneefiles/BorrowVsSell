@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SpaceX IPO · Borrow vs Sell Model</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Crimson Text',Georgia,serif;background:linear-gradient(135deg,#0a0e1a 0%,#0d1527 50%,#0a0e1a 100%);min-height:100vh;color:#e8dcc8;padding:20px 24px}
+.page-wrap{max-width:1100px;margin:0 auto}
+h1{font-family:'Playfair Display',serif;font-size:1.6rem;color:#f0e6cc;font-weight:700}
+.subtitle{font-size:13px;color:#a09070;margin-top:4px}
+.eyebrow{font-size:11px;letter-spacing:0.18em;color:#c9a84c;text-transform:uppercase;margin-bottom:5px}
+.header{text-align:center;margin-bottom:20px}
+
+/* ── cards & layout ── */
+.card{background:rgba(255,255,255,0.04);border:1px solid rgba(201,168,76,0.2);border-radius:4px;padding:12px 16px}
+.card-label{font-size:10px;letter-spacing:0.13em;color:#c9a84c;text-transform:uppercase;margin-bottom:8px}
+.section-title{font-family:'Playfair Display',serif;font-size:11px;color:#c9a84c;letter-spacing:0.1em;text-transform:uppercase;text-align:center;margin-bottom:10px;opacity:0.75}
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,0.35),transparent);margin:16px 0}
+.warn-banner{max-width:100%;margin:0 auto 12px;background:rgba(235,87,87,0.1);border:1px solid rgba(235,87,87,0.4);border-radius:3px;padding:9px 14px;font-size:12px;color:#eb5757;display:none;text-align:center}
+
+/* ── inputs ── */
+.input-sep{font-size:9px;letter-spacing:0.15em;color:rgba(201,168,76,0.45);text-transform:uppercase;text-align:center;padding:5px 0 2px;border-top:1px solid rgba(201,168,76,0.1);margin-top:8px}
+.input-wrap{display:flex;flex-direction:column;gap:4px}
+.input-label{font-size:10px;letter-spacing:0.1em;color:#c9a84c;text-transform:uppercase}
+.input-row{display:flex;align-items:center;background:rgba(0,0,0,0.35);border:1px solid rgba(201,168,76,0.25);border-radius:3px;overflow:hidden;transition:border-color 0.15s}
+.input-row:focus-within{border-color:#c9a84c}
+.input-prefix{padding:5px 7px;color:#c9a84c;font-size:12px;background:rgba(201,168,76,0.08);border-right:1px solid rgba(201,168,76,0.15);white-space:nowrap}
+.input-row input{background:transparent;border:none;outline:none;color:#f0e6cc;font-size:12px;font-family:'Playfair Display',serif;padding:5px 7px;width:100%}
+.input-row input::placeholder{color:#3a2a12;font-size:11px}
+.input-row input[readonly]{cursor:default}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+
+/* ── pills / toggles ── */
+.pill{display:inline-block;padding:4px 10px;border-radius:2px;font-size:11px;cursor:pointer;border:1px solid rgba(201,168,76,0.35);background:transparent;color:#c9a84c;margin-right:4px;margin-bottom:3px;font-family:'Crimson Text',serif;transition:all 0.15s}
+.pill:hover{border-color:#c9a84c}
+.pill.active{background:#c9a84c;color:#0a0e1a;border-color:#c9a84c}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+
+/* ── spotlight ── */
+.spot-row{display:grid;gap:7px;margin-bottom:7px}
+.spot-row-4{grid-template-columns:repeat(4,1fr)}
+.spot-row-5{grid-template-columns:repeat(5,1fr)}
+.spot-card{background:rgba(255,255,255,0.04);border:1px solid rgba(201,168,76,0.18);border-radius:4px;padding:8px 6px;text-align:center}
+.spot-card.gold{border-color:#c9a84c;background:rgba(201,168,76,0.09)}
+.spot-card.green{border-color:rgba(111,207,151,0.4);background:rgba(111,207,151,0.05)}
+.spot-card.red{border-color:rgba(235,87,87,0.35);background:rgba(235,87,87,0.05)}
+.spot-card.blue{border-color:rgba(74,124,158,0.45);background:rgba(74,124,158,0.07)}
+.spot-val{font-family:'Playfair Display',serif;font-size:15px;font-weight:600;line-height:1.1}
+.spot-label{font-size:8px;color:#a09070;letter-spacing:0.06em;text-transform:uppercase;margin-top:3px}
+.spot-sub{font-size:9px;color:#6a5a40;margin-top:2px;font-style:italic}
+
+/* ── event builder ── */
+.event-panel{background:rgba(255,255,255,0.03);border:1px solid rgba(201,168,76,0.25);border-radius:4px;padding:14px 16px;margin-bottom:14px}
+.event-panel-title{font-size:11px;letter-spacing:0.12em;color:#c9a84c;text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.event-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.event-item{display:grid;grid-template-columns:80px 65px 100px 100px 110px 100px 32px;gap:6px;align-items:end;background:rgba(0,0,0,0.2);border:1px solid rgba(201,168,76,0.12);border-radius:3px;padding:8px 10px}
+.event-item.type-loan{border-left:3px solid #c9a84c}
+.event-item.type-sale{border-left:3px solid #eb5757}
+.event-item.type-lump{border-left:3px solid #6fcf97}
+.event-type-badge{font-size:10px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;padding:2px 6px;border-radius:2px}
+.badge-loan{background:rgba(201,168,76,0.15);color:#c9a84c}
+.badge-sale{background:rgba(235,87,87,0.15);color:#eb5757}
+.badge-lump{background:rgba(111,207,151,0.15);color:#6fcf97}
+.event-inp{background:rgba(0,0,0,0.3);border:1px solid rgba(201,168,76,0.2);border-radius:2px;color:#f0e6cc;font-size:12px;font-family:'Crimson Text',serif;padding:4px 6px;width:100%;outline:none}
+.event-inp:focus{border-color:#c9a84c}
+.event-inp::placeholder{color:#3a2a12}
+.event-lbl{font-size:9px;color:#7a6a50;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:2px}
+.event-field{display:flex;flex-direction:column}
+.add-btn{padding:5px 14px;border-radius:2px;font-size:11px;cursor:pointer;border:1px solid rgba(201,168,76,0.5);background:rgba(201,168,76,0.1);color:#c9a84c;font-family:'Crimson Text',serif;transition:all 0.15s;margin-right:5px}
+.add-btn:hover{background:rgba(201,168,76,0.2)}
+.del-btn{padding:3px 6px;border-radius:2px;font-size:11px;cursor:pointer;border:1px solid rgba(235,87,87,0.3);background:transparent;color:#eb5757;font-family:'Crimson Text',serif;transition:all 0.15s;white-space:nowrap;align-self:end;height:26px}
+.del-btn:hover{background:rgba(235,87,87,0.1)}
+.event-empty{font-size:12px;color:#4a3a22;font-style:italic;padding:8px 0;text-align:center}
+.event-summary{font-size:11px;color:#c9a84c;font-style:italic}
+
+/* ── table ── */
+.table-wrap{width:100%;margin:0 auto 18px;overflow-x:auto;overflow-y:auto;max-height:440px;border:1px solid rgba(201,168,76,0.15);border-radius:4px}
+.table-wrap thead th{position:sticky;top:0;z-index:2}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:rgba(0,0,0,0.2)}
+::-webkit-scrollbar-thumb{background:rgba(201,168,76,0.35);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:rgba(201,168,76,0.6)}
+table{width:100%;border-collapse:collapse;table-layout:auto}
+th{color:#c9a84c;text-align:right;padding:7px 8px;border-bottom:1px solid rgba(201,168,76,0.25);font-size:9px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;background:rgba(0,0,0,0.35);font-weight:600;vertical-align:bottom}
+th:first-child{text-align:left;min-width:52px}
+th.event-col{text-align:left;min-width:200px}
+td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(255,255,255,0.04);font-size:11.5px;white-space:nowrap}
+td:first-child{text-align:left;color:#c9a84c;font-weight:600}
+td.event-td{text-align:left;font-size:10px;color:#a09070;white-space:normal;max-width:180px;line-height:1.4}
+tr:hover td{background:rgba(201,168,76,0.04)}
+tr.yr0 td{background:rgba(201,168,76,0.07);border-left:3px solid #c9a84c}
+tr.margin-warn td{background:rgba(235,87,87,0.06)}
+.pos{color:#6fcf97} .neg{color:#eb5757} .hi{color:#c9a84c;font-weight:600} .dim{color:#5a4a30}
+
+/* ── chart & insights ── */
+.chart-wrap{background:rgba(255,255,255,0.02);border:1px solid rgba(201,168,76,0.15);border-radius:4px;padding:16px;margin-bottom:18px}
+.chart-title{text-align:center;font-size:13px;color:#f0e6cc;margin-bottom:10px}
+.insights{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:16px}
+.insight-card{background:rgba(255,255,255,0.03);border:1px solid rgba(201,168,76,0.18);border-radius:4px;padding:12px 14px}
+.insight-title{color:#c9a84c;font-weight:600;margin-bottom:5px;font-size:13px}
+.insight-body{font-size:12px;color:#a09070;line-height:1.6}
+.footer{text-align:center;font-size:10px;color:#4a3a22;font-style:italic;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="page-wrap">
+
+<div class="header">
+  <div class="eyebrow">SpaceX IPO · Equity Planning Model</div>
+  <h1>Borrow vs. Sell — Live Projection</h1>
+  <div class="subtitle" id="main-subtitle">Federal LTCG 23.8% + State · Multi-loan event timeline · All figures update in real time</div>
+</div>
+
+<!-- ── ROW 1: Share Inputs ── -->
+<div style="max-width:100%;margin:0 auto 12px">
+  <div class="card">
+    <div class="g4">
+      <div class="input-wrap">
+        <div class="input-label">IPO Share Price ($)</div>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="text" id="inp-shareprice" placeholder="e.g. 632" oninput="formatInput(this);calcPosition();update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Your Shares Owned</div>
+        <div class="input-row"><span class="input-prefix">#</span>
+          <input type="text" id="inp-shares" placeholder="e.g. 10,000" oninput="formatInput(this);calcPosition();update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Total Outstanding Shares</div>
+        <div class="input-row"><span class="input-prefix">#</span>
+          <input type="text" id="inp-outstanding" placeholder="e.g. 191,252,199,200" oninput="formatInput(this);calcPosition();update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Total Position Value — auto</div>
+        <div class="input-row" style="border-color:rgba(201,168,76,0.5);background:rgba(201,168,76,0.06)">
+          <span class="input-prefix">$</span>
+          <input type="text" id="inp-position" placeholder="= Price × Shares" readonly style="color:#c9a84c;font-weight:600"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-sep">Stock Growth by Period</div>
+    <div class="g5" style="margin-top:8px">
+      <div class="input-wrap">
+        <div class="input-label">Growth Yr 1–5 (%)</div>
+        <div class="input-row"><span class="input-prefix">%</span>
+          <input type="text" id="inp-growth1" placeholder="25" oninput="update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Growth Yr 6–10 (%)</div>
+        <div class="input-row"><span class="input-prefix">%</span>
+          <input type="text" id="inp-growth2" placeholder="20" oninput="update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Growth Yr 11–15 (%)</div>
+        <div class="input-row"><span class="input-prefix">%</span>
+          <input type="text" id="inp-growth3" placeholder="15" oninput="update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Growth Yr 16–25 (%)</div>
+        <div class="input-row"><span class="input-prefix">%</span>
+          <input type="text" id="inp-growth4" placeholder="10" oninput="update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Company Valuation — auto</div>
+        <div class="input-row" style="border-color:rgba(111,207,151,0.4);background:rgba(111,207,151,0.04)">
+          <span class="input-prefix" style="color:#6fcf97">$</span>
+          <input type="text" id="inp-mktcap" placeholder="= Price × Outstanding" readonly style="color:#6fcf97;font-weight:600"/>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-sep">Loan & Tax Parameters</div>
+    <div class="g4" style="margin-top:8px">
+      <div class="input-wrap">
+        <div class="input-label">Default Annual Lump Sum ($)</div>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="text" id="inp-lump" placeholder="e.g. 250,000" oninput="formatInput(this);update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Loan Interest Rate (%)</div>
+        <div class="input-row"><span class="input-prefix">%</span>
+          <input type="text" id="inp-interest" placeholder="e.g. 5.5" oninput="update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Cost Basis ($)</div>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="text" id="inp-basis" placeholder="e.g. 0" oninput="formatInput(this);update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">State of Residency</div>
+        <div class="input-row" style="padding:0">
+          <span class="input-prefix">🏛</span>
+          <select id="inp-state" onchange="update()" style="background:transparent;border:none;outline:none;color:#f0e6cc;font-size:12px;font-family:'Crimson Text',serif;padding:5px 7px;width:100%;cursor:pointer">
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="g4" style="margin-top:8px">
+      <div class="input-wrap">
+        <div class="input-label">Other Annual Income ($)</div>
+        <div class="input-row"><span class="input-prefix">$</span>
+          <input type="text" id="inp-otherincome" placeholder="e.g. 200,000" oninput="formatInput(this);update()"/>
+        </div>
+      </div>
+      <div class="input-wrap">
+        <div class="input-label">Filing Status</div>
+        <div style="display:flex;gap:6px;margin-top:4px">
+          <button class="pill active" id="fs-single" onclick="setFiling('single')">Single</button>
+          <button class="pill" id="fs-mfj" onclick="setFiling('mfj')">Married (MFJ)</button>
+        </div>
+      </div>
+      <div class="input-wrap" style="grid-column:span 2">
+        <div class="input-label">Effective Tax Rate — auto</div>
+        <div class="input-row" style="border-color:rgba(201,168,76,0.5);background:rgba(201,168,76,0.06)">
+          <span class="input-prefix" style="font-size:10px;white-space:nowrap">Fed+State</span>
+          <input type="text" id="inp-taxrate-display" readonly style="color:#c9a84c;font-weight:600;cursor:default"/>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOGGLES ── -->
+<div class="controls">
+  <div class="card">
+    <div class="card-label">% of Position to Sell at IPO</div>
+    <div id="sell-btns">
+      <button class="pill active" data-sell="0.00">0%</button>
+      <button class="pill" data-sell="0.05">5%</button>
+      <button class="pill" data-sell="0.10">10%</button>
+      <button class="pill" data-sell="0.15">15%</button>
+      <button class="pill" data-sell="0.20">20%</button>
+      <button class="pill" data-sell="0.25">25%</button>
+      <button class="pill" data-sell="0.50">50%</button>
+      <button class="pill" data-sell="1.00">100%</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Initial Loan-to-Value (IPO)</div>
+    <div id="ltv-btns">
+      <button class="pill" data-ltv="0.10">10%</button>
+      <button class="pill" data-ltv="0.20">20%</button>
+      <button class="pill" data-ltv="0.30">30%</button>
+      <button class="pill" data-ltv="0.40">40%</button>
+      <button class="pill active" data-ltv="0.50">50%</button>
+      <button class="pill" data-ltv="0.60">60%</button>
+      <button class="pill" data-ltv="0.70">70%</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Projection Period</div>
+    <div id="yr-btns">
+      <button class="pill" data-yr="5">5yr</button>
+      <button class="pill active" data-yr="10">10yr</button>
+      <button class="pill" data-yr="15">15yr</button>
+      <button class="pill" data-yr="25">25yr</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── EVENT BUILDER ── -->
+<div class="event-panel">
+  <div class="event-panel-title">
+    <span>📅 Event Timeline — Additional Loans, Sales &amp; Payments</span>
+    <span class="event-summary" id="event-summary"></span>
+  </div>
+  <div class="event-list" id="event-list">
+    <div class="event-empty" id="event-empty">No events added yet. Use the buttons below to add loan draws, share sales, or lump sum payments at specific years.</div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <button class="add-btn" onclick="addEvent('loan')">+ Loan Draw</button>
+    <button class="add-btn" onclick="addEvent('sale')">+ Share Sale</button>
+    <button class="add-btn" onclick="addEvent('lump')">+ Lump Sum Payment</button>
+    <span style="font-size:10px;color:#5a4a30;margin-left:8px;font-style:italic">Events apply on top of base IPO loan. Share price field: leave blank to use model price for that year.</span>
+  </div>
+</div>
+
+<!-- ── WARNING ── -->
+<div class="warn-banner" id="warn-banner">⚠ Margin call risk: Live LTV exceeds initial threshold in one or more years. Consider lower LTV, larger lump sums, or adjusting event timeline.</div>
+
+<!-- ── SPOTLIGHT ── -->
+<div style="margin-bottom:14px">
+  <div class="spot-row spot-row-5" id="spot-top"></div>
+  <div class="spot-row spot-row-5" id="spot-bot"></div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── TABLE ── -->
+<div class="section-title" id="table-title">Year-by-Year Projection</div>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Year</th>
+        <th>Share Price</th>
+        <th>Company Valuation</th>
+        <th>Your Stock Value</th>
+        <th>Sold</th>
+        <th>Tax on Sale</th>
+        <th>Net After Sale</th>
+        <th>Loan Balance</th>
+        <th>Live LTV %</th>
+        <th>Annual Interest</th>
+        <th>Lump Sum Paid</th>
+        <th>Cumul. Interest</th>
+        <th>Net Equity</th>
+        <th>vs. Sell All</th>
+        <th>Sh. to Pay Off Loan</th>
+        <th>Sh. for Int + Lump</th>
+        <th class="event-col">Events This Year</th>
+      </tr>
+    </thead>
+    <tbody id="table-body"></tbody>
+  </table>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── CHART ── -->
+<div class="chart-wrap">
+  <div class="chart-title" id="chart-title">Live Projection Chart</div>
+  <canvas id="myChart" height="90"></canvas>
+</div>
+
+<div class="divider"></div>
+
+<!-- ── INSIGHTS ── -->
+<div class="insights" id="insights-wrap"></div>
+
+<div class="divider"></div>
+
+<!-- ── TAX BREAKDOWN TABLE ── -->
+<div class="section-title" id="tax-table-title">Capital Gains Tax Breakdown — Current Scenario</div>
+<div class="table-wrap" style="max-height:none">
+  <table id="tax-breakdown-table">
+    <thead>
+      <tr>
+        <th style="text-align:left">Sale Amount</th>
+        <th>Capital Gain</th>
+        <th>Fed LTCG Rate</th>
+        <th>Fed LTCG Tax</th>
+        <th>NIIT (3.8%)</th>
+        <th>State Rate</th>
+        <th>State Tax</th>
+        <th>Total Tax</th>
+        <th>Net Proceeds</th>
+        <th>Effective Rate</th>
+      </tr>
+    </thead>
+    <tbody id="tax-breakdown-body"></tbody>
+  </table>
+</div>
+
+<!-- ── EXPORT ── -->
+<div style="text-align:center;margin:20px 0 12px">
+  <button onclick="exportExcel()" style="
+    padding:10px 28px;border-radius:3px;font-size:13px;cursor:pointer;
+    border:1px solid rgba(201,168,76,0.6);background:rgba(201,168,76,0.12);
+    color:#c9a84c;font-family:'Crimson Text',serif;letter-spacing:0.08em;
+    transition:all 0.2s;font-weight:600
+  " onmouseover="this.style.background='rgba(201,168,76,0.25)'" 
+     onmouseout="this.style.background='rgba(201,168,76,0.12)'">
+    ⬇ Export to Excel
+  </button>
+  <div style="font-size:10px;color:#4a3a22;margin-top:6px;font-style:italic">
+    Exports 3 sheets: Projection · Tax Breakdown · Inputs & Summary
+  </div>
+</div>
+
+<div class="footer">Cost basis used where entered · All figures approximate · Not financial advice · Consult your Morgan Stanley advisor and tax attorney</div>
+
+<script>
+// ── filing status ─────────────────────────────────────────────────────────
+let filingStatus = 'single';
+function setFiling(f){
+  filingStatus = f;
+  document.getElementById('fs-single').classList.toggle('active', f==='single');
+  document.getElementById('fs-mfj').classList.toggle('active', f==='mfj');
+  update();
+}
+
+// ── federal LTCG brackets 2025 ────────────────────────────────────────────
+const FED_BRACKETS = {
+  single: [{max:48350,rate:0},{max:533400,rate:0.15},{max:Infinity,rate:0.20}],
+  mfj:    [{max:96700,rate:0},{max:600050,rate:0.15},{max:Infinity,rate:0.20}]
+};
+// NIIT 3.8% threshold (on investment income above this MAGI)
+const NIIT_THRESH = { single:200000, mfj:250000 };
+
+// ── state brackets (progressive) or flat rates ────────────────────────────
+// Each state: brackets array [{max, rate}] for single, or flat rate
+// MFJ typically doubles bracket thresholds — stored separately or noted
+const STATE_DATA = {
+  // No income tax states
+  AK:{name:'Alaska',          single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  FL:{name:'Florida',         single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  NH:{name:'New Hampshire',   single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  NV:{name:'Nevada',          single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  SD:{name:'South Dakota',    single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  TN:{name:'Tennessee',       single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  TX:{name:'Texas',           single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  WY:{name:'Wyoming',         single:[{max:Infinity,rate:0}],  mfj:[{max:Infinity,rate:0}]},
+  // Flat rate states
+  AZ:{name:'Arizona',         single:[{max:Infinity,rate:0.025}], mfj:[{max:Infinity,rate:0.025}]},
+  CO:{name:'Colorado',        single:[{max:Infinity,rate:0.044}], mfj:[{max:Infinity,rate:0.044}]},
+  IL:{name:'Illinois',        single:[{max:Infinity,rate:0.0495}],mfj:[{max:Infinity,rate:0.0495}]},
+  IN:{name:'Indiana',         single:[{max:Infinity,rate:0.0305}],mfj:[{max:Infinity,rate:0.0305}]},
+  KY:{name:'Kentucky',        single:[{max:Infinity,rate:0.04}],  mfj:[{max:Infinity,rate:0.04}]},
+  MA:{name:'Massachusetts',   single:[{max:Infinity,rate:0.05}],  mfj:[{max:Infinity,rate:0.05}]},
+  MI:{name:'Michigan',        single:[{max:Infinity,rate:0.0425}],mfj:[{max:Infinity,rate:0.0425}]},
+  NC:{name:'North Carolina',  single:[{max:Infinity,rate:0.0475}],mfj:[{max:Infinity,rate:0.0475}]},
+  PA:{name:'Pennsylvania',    single:[{max:Infinity,rate:0.0307}],mfj:[{max:Infinity,rate:0.0307}]},
+  UT:{name:'Utah',            single:[{max:Infinity,rate:0.0465}],mfj:[{max:Infinity,rate:0.0465}]},
+  // Progressive states
+  AL:{name:'Alabama',         single:[{max:500,rate:0.02},{max:3000,rate:0.04},{max:Infinity,rate:0.05}],
+                               mfj:   [{max:1000,rate:0.02},{max:6000,rate:0.04},{max:Infinity,rate:0.05}]},
+  AR:{name:'Arkansas',        single:[{max:4400,rate:0.02},{max:8800,rate:0.04},{max:Infinity,rate:0.044}],
+                               mfj:   [{max:4400,rate:0.02},{max:8800,rate:0.04},{max:Infinity,rate:0.044}]},
+  CA:{name:'California',
+      single:[{max:10756,rate:0.01},{max:25499,rate:0.02},{max:40245,rate:0.04},{max:55866,rate:0.06},
+              {max:70606,rate:0.08},{max:360659,rate:0.093},{max:432787,rate:0.103},
+              {max:721314,rate:0.113},{max:1000000,rate:0.123},{max:Infinity,rate:0.133}],
+      mfj:   [{max:21512,rate:0.01},{max:50998,rate:0.02},{max:80490,rate:0.04},{max:111732,rate:0.06},
+              {max:141212,rate:0.08},{max:721318,rate:0.093},{max:865574,rate:0.103},
+              {max:1000000,rate:0.113},{max:1145960,rate:0.123},{max:Infinity,rate:0.133}]},
+  CT:{name:'Connecticut',     single:[{max:10000,rate:0.03},{max:50000,rate:0.05},{max:100000,rate:0.055},
+                                      {max:200000,rate:0.06},{max:250000,rate:0.065},{max:500000,rate:0.069},{max:Infinity,rate:0.0699}],
+                               mfj:   [{max:20000,rate:0.03},{max:100000,rate:0.05},{max:200000,rate:0.055},
+                                      {max:400000,rate:0.06},{max:500000,rate:0.065},{max:1000000,rate:0.069},{max:Infinity,rate:0.0699}]},
+  DC:{name:'Washington D.C.', single:[{max:10000,rate:0.04},{max:40000,rate:0.06},{max:60000,rate:0.065},
+                                      {max:350000,rate:0.085},{max:1000000,rate:0.0895},{max:Infinity,rate:0.1075}],
+                               mfj:   [{max:10000,rate:0.04},{max:40000,rate:0.06},{max:60000,rate:0.065},
+                                      {max:350000,rate:0.085},{max:1000000,rate:0.0895},{max:Infinity,rate:0.1075}]},
+  DE:{name:'Delaware',        single:[{max:2000,rate:0},{max:5000,rate:0.022},{max:10000,rate:0.039},
+                                      {max:20000,rate:0.048},{max:25000,rate:0.052},{max:60000,rate:0.0555},{max:Infinity,rate:0.066}],
+                               mfj:   [{max:2000,rate:0},{max:5000,rate:0.022},{max:10000,rate:0.039},
+                                      {max:20000,rate:0.048},{max:25000,rate:0.052},{max:60000,rate:0.0555},{max:Infinity,rate:0.066}]},
+  GA:{name:'Georgia',         single:[{max:Infinity,rate:0.0549}],mfj:[{max:Infinity,rate:0.0549}]},
+  HI:{name:'Hawaii',          single:[{max:2400,rate:0.014},{max:4800,rate:0.032},{max:9600,rate:0.055},
+                                      {max:14400,rate:0.064},{max:19200,rate:0.068},{max:24000,rate:0.072},
+                                      {max:36000,rate:0.076},{max:48000,rate:0.079},{max:150000,rate:0.0825},
+                                      {max:175000,rate:0.09},{max:200000,rate:0.10},{max:Infinity,rate:0.11}],
+                               mfj:   [{max:4800,rate:0.014},{max:9600,rate:0.032},{max:19200,rate:0.055},
+                                      {max:28800,rate:0.064},{max:38400,rate:0.068},{max:48000,rate:0.072},
+                                      {max:72000,rate:0.076},{max:96000,rate:0.079},{max:300000,rate:0.0825},
+                                      {max:350000,rate:0.09},{max:400000,rate:0.10},{max:Infinity,rate:0.11}]},
+  IA:{name:'Iowa',            single:[{max:Infinity,rate:0.038}], mfj:[{max:Infinity,rate:0.038}]},
+  ID:{name:'Idaho',           single:[{max:Infinity,rate:0.058}], mfj:[{max:Infinity,rate:0.058}]},
+  KS:{name:'Kansas',          single:[{max:15000,rate:0.031},{max:30000,rate:0.0525},{max:Infinity,rate:0.057}],
+                               mfj:   [{max:30000,rate:0.031},{max:60000,rate:0.0525},{max:Infinity,rate:0.057}]},
+  LA:{name:'Louisiana',       single:[{max:12500,rate:0.0185},{max:50000,rate:0.035},{max:Infinity,rate:0.0425}],
+                               mfj:   [{max:25000,rate:0.0185},{max:100000,rate:0.035},{max:Infinity,rate:0.0425}]},
+  MD:{name:'Maryland',        single:[{max:1000,rate:0.02},{max:2000,rate:0.03},{max:3000,rate:0.04},
+                                      {max:100000,rate:0.0475},{max:125000,rate:0.05},{max:150000,rate:0.0525},
+                                      {max:250000,rate:0.055},{max:Infinity,rate:0.0575}],
+                               mfj:   [{max:1000,rate:0.02},{max:2000,rate:0.03},{max:3000,rate:0.04},
+                                      {max:150000,rate:0.0475},{max:175000,rate:0.05},{max:225000,rate:0.0525},
+                                      {max:300000,rate:0.055},{max:Infinity,rate:0.0575}]},
+  ME:{name:'Maine',           single:[{max:24500,rate:0.058},{max:58050,rate:0.0675},{max:Infinity,rate:0.0715}],
+                               mfj:   [{max:49000,rate:0.058},{max:116100,rate:0.0675},{max:Infinity,rate:0.0715}]},
+  MI:{name:'Michigan',        single:[{max:Infinity,rate:0.0425}],mfj:[{max:Infinity,rate:0.0425}]},
+  MN:{name:'Minnesota',       single:[{max:31690,rate:0.0535},{max:104090,rate:0.068},{max:193240,rate:0.0785},{max:Infinity,rate:0.0985}],
+                               mfj:   [{max:46330,rate:0.0535},{max:184040,rate:0.068},{max:321450,rate:0.0785},{max:Infinity,rate:0.0985}]},
+  MO:{name:'Missouri',        single:[{max:1207,rate:0.015},{max:2414,rate:0.02},{max:3621,rate:0.025},
+                                      {max:4828,rate:0.03},{max:6035,rate:0.035},{max:7242,rate:0.04},
+                                      {max:8449,rate:0.045},{max:9656,rate:0.05},{max:Infinity,rate:0.048}],
+                               mfj:   [{max:1207,rate:0.015},{max:2414,rate:0.02},{max:3621,rate:0.025},
+                                      {max:4828,rate:0.03},{max:6035,rate:0.035},{max:7242,rate:0.04},
+                                      {max:8449,rate:0.045},{max:9656,rate:0.05},{max:Infinity,rate:0.048}]},
+  MS:{name:'Mississippi',     single:[{max:10000,rate:0},{max:Infinity,rate:0.047}],
+                               mfj:   [{max:10000,rate:0},{max:Infinity,rate:0.047}]},
+  MT:{name:'Montana',         single:[{max:20500,rate:0.047},{max:Infinity,rate:0.059}],
+                               mfj:   [{max:41000,rate:0.047},{max:Infinity,rate:0.059}]},
+  NE:{name:'Nebraska',        single:[{max:3700,rate:0.0246},{max:22170,rate:0.0351},{max:Infinity,rate:0.0384}],
+                               mfj:   [{max:7390,rate:0.0246},{max:44330,rate:0.0351},{max:Infinity,rate:0.0384}]},
+  NJ:{name:'New Jersey',      single:[{max:20000,rate:0.014},{max:35000,rate:0.0175},{max:40000,rate:0.035},
+                                      {max:75000,rate:0.05525},{max:500000,rate:0.0637},{max:1000000,rate:0.0897},{max:Infinity,rate:0.1075}],
+                               mfj:   [{max:20000,rate:0.014},{max:50000,rate:0.0175},{max:70000,rate:0.0245},
+                                      {max:80000,rate:0.035},{max:150000,rate:0.05525},{max:500000,rate:0.0637},
+                                      {max:1000000,rate:0.0897},{max:Infinity,rate:0.1075}]},
+  NM:{name:'New Mexico',      single:[{max:5500,rate:0.017},{max:11000,rate:0.032},{max:16000,rate:0.047},
+                                      {max:210000,rate:0.049},{max:Infinity,rate:0.059}],
+                               mfj:   [{max:8000,rate:0.017},{max:16000,rate:0.032},{max:24000,rate:0.047},
+                                      {max:315000,rate:0.049},{max:Infinity,rate:0.059}]},
+  ND:{name:'North Dakota',    single:[{max:44725,rate:0.0195},{max:225975,rate:0.0195},{max:Infinity,rate:0.025}],
+                               mfj:   [{max:74750,rate:0.0195},{max:275100,rate:0.0195},{max:Infinity,rate:0.025}]},
+  NY:{name:'New York',        single:[{max:17150,rate:0.04},{max:23600,rate:0.045},{max:27900,rate:0.0525},
+                                      {max:161550,rate:0.0585},{max:323200,rate:0.0625},{max:2155350,rate:0.0685},
+                                      {max:5000000,rate:0.0965},{max:25000000,rate:0.103},{max:Infinity,rate:0.109}],
+                               mfj:   [{max:17150,rate:0.04},{max:23600,rate:0.045},{max:27900,rate:0.0525},
+                                      {max:161550,rate:0.0585},{max:323200,rate:0.0625},{max:2155350,rate:0.0685},
+                                      {max:5000000,rate:0.0965},{max:25000000,rate:0.103},{max:Infinity,rate:0.109}]},
+  OH:{name:'Ohio',            single:[{max:26050,rate:0},{max:100000,rate:0.0275},{max:Infinity,rate:0.0399}],
+                               mfj:   [{max:26050,rate:0},{max:100000,rate:0.0275},{max:Infinity,rate:0.0399}]},
+  OK:{name:'Oklahoma',        single:[{max:1000,rate:0.0025},{max:2500,rate:0.0075},{max:3750,rate:0.0175},
+                                      {max:4900,rate:0.0275},{max:7200,rate:0.0375},{max:Infinity,rate:0.0475}],
+                               mfj:   [{max:2000,rate:0.0025},{max:5000,rate:0.0075},{max:7500,rate:0.0175},
+                                      {max:9800,rate:0.0275},{max:12200,rate:0.0375},{max:Infinity,rate:0.0475}]},
+  OR:{name:'Oregon',          single:[{max:4050,rate:0.0475},{max:10200,rate:0.0675},{max:125000,rate:0.0875},{max:Infinity,rate:0.099}],
+                               mfj:   [{max:8100,rate:0.0475},{max:20400,rate:0.0675},{max:250000,rate:0.0875},{max:Infinity,rate:0.099}]},
+  RI:{name:'Rhode Island',    single:[{max:73450,rate:0.0375},{max:166950,rate:0.0475},{max:Infinity,rate:0.0599}],
+                               mfj:   [{max:146900,rate:0.0375},{max:333900,rate:0.0475},{max:Infinity,rate:0.0599}]},
+  SC:{name:'South Carolina',  single:[{max:3460,rate:0},{max:17330,rate:0.03},{max:Infinity,rate:0.07}],
+                               mfj:   [{max:3460,rate:0},{max:17330,rate:0.03},{max:Infinity,rate:0.07}]},
+  VA:{name:'Virginia',        single:[{max:3000,rate:0.02},{max:5000,rate:0.03},{max:17000,rate:0.05},{max:Infinity,rate:0.0575}],
+                               mfj:   [{max:3000,rate:0.02},{max:5000,rate:0.03},{max:17000,rate:0.05},{max:Infinity,rate:0.0575}]},
+  VT:{name:'Vermont',         single:[{max:45400,rate:0.0335},{max:110050,rate:0.066},{max:229550,rate:0.076},{max:Infinity,rate:0.0875}],
+                               mfj:   [{max:75850,rate:0.0335},{max:183400,rate:0.066},{max:236350,rate:0.076},{max:Infinity,rate:0.0875}]},
+  WA:{name:'Washington',      single:[{max:262000,rate:0},{max:Infinity,rate:0.07}],  // capital gains tax on gains over $262K
+                               mfj:   [{max:262000,rate:0},{max:Infinity,rate:0.07}]},
+  WI:{name:'Wisconsin',       single:[{max:14320,rate:0.035},{max:28640,rate:0.044},{max:315310,rate:0.053},{max:Infinity,rate:0.0765}],
+                               mfj:   [{max:19090,rate:0.035},{max:38190,rate:0.044},{max:420420,rate:0.053},{max:Infinity,rate:0.0765}]},
+};
+
+let selectedState = 'CA';
+let TAX = 0.371;
+
+// ── progressive bracket calculator ────────────────────────────────────────
+function applyBrackets(brackets, income){
+  let tax = 0, prev = 0;
+  for(const b of brackets){
+    if(income <= prev) break;
+    const taxable = Math.min(income, b.max) - prev;
+    tax += taxable * b.rate;
+    prev = b.max;
+    if(income <= b.max) break;
+  }
+  return tax;
+}
+
+function calcCapGainsTax(gain, otherIncome, filing, stateCode){
+  if(gain <= 0) return 0;
+  const fs = filing || 'single';
+
+  // ── Federal LTCG (progressive on gain, starting from otherIncome) ──
+  const fedBrackets = FED_BRACKETS[fs];
+  const fedOnTotal   = applyBrackets(fedBrackets, otherIncome + gain);
+  const fedOnOther   = applyBrackets(fedBrackets, otherIncome);
+  const fedTax       = fedOnTotal - fedOnOther;
+
+  // ── NIIT 3.8% on investment income above threshold ──
+  const niitThresh = NIIT_THRESH[fs];
+  const niitBase   = Math.max(0, Math.min(gain, (otherIncome + gain) - niitThresh));
+  const niitTax    = niitBase * 0.038;
+
+  // ── State tax ──
+  const st = STATE_DATA[stateCode];
+  let stateTax = 0;
+  if(st){
+    const stBrackets   = st[fs] || st.single;
+    const stOnTotal    = applyBrackets(stBrackets, otherIncome + gain);
+    const stOnOther    = applyBrackets(stBrackets, otherIncome);
+    stateTax           = stOnTotal - stOnOther;
+  }
+
+  return fedTax + niitTax + stateTax;
+}
+
+function getEffectiveRate(gain, otherIncome, filing, stateCode){
+  if(gain <= 0) return 0;
+  return calcCapGainsTax(gain, otherIncome, filing, stateCode) / gain;
+}
+
+function buildStateDropdown(){
+  const sel = document.getElementById('inp-state');
+  const states = Object.entries(STATE_DATA).map(([code, s])=>({code, name:s.name}));
+  states.sort((a,b)=>a.name.localeCompare(b.name));
+  states.forEach(s=>{
+    const topRate = STATE_DATA[s.code].single.slice(-1)[0].rate;
+    const maxTotal = ((0.20 + 0.038 + topRate)*100).toFixed(1);
+    const opt = document.createElement('option');
+    opt.value = s.code;
+    opt.textContent = `${s.name} — up to ${maxTotal}%`;
+    if(s.code==='CA') opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+// ── constants & mutable state ──────────────────────────────────────────────
+let INT = 0.055;
+let ltv = 0.50, years = 10, sellPct = 0.00;
+let events = [];
+let eventIdCounter = 1;
+let chart;
+
+// ── formatters ────────────────────────────────────────────────────────────
+const fmt    = n => "$" + Math.round(n).toLocaleString("en-US");
+const fmtP   = n => (n * 100).toFixed(1) + "%";
+const fmtBig = n => n>=1e12 ? `$${(n/1e12).toFixed(2)}T` : n>=1e9 ? `$${(n/1e9).toFixed(1)}B` : n>=1e6 ? `$${(n/1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString("en-US")}`;
+const fmtSh  = n => Math.ceil(n).toLocaleString("en-US") + " sh";
+
+function formatInput(el){
+  let raw = el.value.replace(/[^0-9]/g, '');
+  el.value = raw ? parseInt(raw).toLocaleString('en-US') : '';
+}
+function parseInp(id){ return parseFloat(document.getElementById(id).value.replace(/[^0-9.]/g,'')) || 0; }
+function parseF(id)  { return parseFloat(document.getElementById(id).value) || 0; }
+
+// ── position auto-calc ────────────────────────────────────────────────────
+function calcPosition(){
+  const sp = parseInp('inp-shareprice'), sh = parseInp('inp-shares'), out = parseInp('inp-outstanding');
+  const pos = document.getElementById('inp-position'), cap = document.getElementById('inp-mktcap');
+  pos.value = (sp>0&&sh>0) ? Math.round(sp*sh).toLocaleString('en-US') : '';
+  cap.value = (sp>0&&out>0) ? fmtBig(sp*out) : '';
+}
+
+// ── growth per year ───────────────────────────────────────────────────────
+function growthRates(){ return [parseF('inp-growth1')||25, parseF('inp-growth2')||20, parseF('inp-growth3')||15, parseF('inp-growth4')||10]; }
+function growthForYear(y, gr){ return (y<=5?gr[0]:y<=10?gr[1]:y<=15?gr[2]:gr[3]) / 100; }
+
+// ── event management ──────────────────────────────────────────────────────
+function addEvent(type){
+  const ev = { id: eventIdCounter++, type, year: 1, price: '', ltv: type==='loan'?0.30:0, amount: '', sharesAmt: '', intRate: '' };
+  events.push(ev);
+  renderEventList();
+  update();
+  saveState();
+}
+function removeEvent(id){
+  events = events.filter(e=>e.id!==id);
+  renderEventList();
+  update();
+  saveState();
+}
+function refreshSalePreviews(){
+  events.filter(e=>e.type==='sale').forEach(ev=>{
+    const el = document.getElementById(`ev-preview-${ev.id}`);
+    if(!el) return;
+    const sh = parseFloat((ev.sharesAmt||'').replace(/[^0-9.]/g,''))||0;
+    const pr = parseFloat((ev.price||'').replace(/[^0-9.]/g,''))||0;
+    el.textContent = (sh>0 && pr>0) ? `= ${fmt(sh*pr)}` : sh>0 ? `${sh} sh × model price` : '—';
+  });
+}
+
+function evVal(id, field, val){
+  const ev = events.find(e=>e.id===id);
+  if(ev){
+    ev[field] = val;
+    refreshSalePreviews();
+    refreshLoanPreviews();
+    update();
+    saveState();
+  }
+}
+
+function renderEventList(){
+  const list = document.getElementById('event-list');
+  const empty = document.getElementById('event-empty');
+  empty.style.display = events.length ? 'none' : 'block';
+  list.querySelectorAll('.event-item').forEach(el=>el.remove());
+
+  events.forEach(ev=>{
+    const div = document.createElement('div');
+    div.className = `event-item type-${ev.type}`;
+    div.id = `ev-item-${ev.id}`;
+
+    const badge = ev.type==='loan' ? `<span class="event-type-badge badge-loan">Loan Draw</span>` :
+                  ev.type==='sale' ? `<span class="event-type-badge badge-sale">Share Sale</span>` :
+                                     `<span class="event-type-badge badge-lump">Lump Sum</span>`;
+
+    let fields = '';
+
+    if(ev.type === 'loan'){
+      const evLTVpct = parseFloat(ev.ltv);
+      fields = `
+        <div class="event-field">
+          <div class="event-lbl">Year</div>
+          <input class="event-inp" type="number" min="1" max="25" placeholder="Yr" value="${ev.year||1}"
+            oninput="evVal(${ev.id},'year',parseInt(this.value)||1);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl">Price Override $/sh</div>
+          <input class="event-inp" type="text" placeholder="blank = model" value="${ev.price||''}"
+            oninput="evVal(${ev.id},'price',this.value);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl">Target LTV %</div>
+          <input class="event-inp" type="text" placeholder="e.g. 30" value="${ev.ltv||''}"
+            oninput="evVal(${ev.id},'ltv',this.value);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl">Interest Rate %</div>
+          <input class="event-inp" type="text" placeholder="e.g. 6.0" value="${ev.intRate||''}"
+            oninput="evVal(${ev.id},'intRate',this.value);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl" style="white-space:nowrap">New Loan Total</div>
+          <div class="event-inp" id="ev-loan-preview-${ev.id}" style="background:rgba(201,168,76,0.06);color:#c9a84c;font-weight:600;padding:4px 6px;border-radius:2px;font-size:12px;min-height:24px;white-space:nowrap">
+            ${!evLTVpct ? 'Enter LTV %' : 'Calculating…'}
+          </div>
+        </div>`;
+
+    } else if(ev.type === 'sale'){
+      // Compute preview if we have enough info
+      const sh = parseFloat((ev.sharesAmt||'').replace(/[^0-9.]/g,''))||0;
+      const pr = parseFloat((ev.price||'').replace(/[^0-9.]/g,''))||0;
+      const preview = (sh>0 && pr>0) ? `= ${fmt(sh*pr)}` : (sh>0 ? `${sh} sh × model price` : '');
+      fields = `
+        <div class="event-field">
+          <div class="event-lbl">Year</div>
+          <input class="event-inp" type="number" min="1" max="25" placeholder="Yr" value="${ev.year||1}"
+            oninput="evVal(${ev.id},'year',parseInt(this.value)||1);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl"># Shares to Sell</div>
+          <input class="event-inp" type="text" placeholder="e.g. 146" value="${ev.sharesAmt||''}"
+            oninput="evVal(${ev.id},'sharesAmt',this.value);"/>
+        </div>
+        <div class="event-field">
+          <div class="event-lbl">Price per Share $</div>
+          <input class="event-inp" type="text" placeholder="blank=model price" value="${ev.price||''}"
+            oninput="evVal(${ev.id},'price',this.value);"/>
+        </div>
+        <div class="event-field" style="grid-column:span 2">
+          <div class="event-lbl">Total Sale Value (auto)</div>
+          <div class="event-inp" id="ev-preview-${ev.id}" style="background:rgba(201,168,76,0.06);color:#c9a84c;padding:4px 6px;border-radius:2px;font-size:11px;min-height:24px">${preview}</div>
+        </div>`;
+
+    } else { // lump
+      fields = `
+        <div class="event-field">
+          <div class="event-lbl">Year</div>
+          <input class="event-inp" type="number" min="1" max="25" placeholder="Yr" value="${ev.year||1}"
+            oninput="evVal(${ev.id},'year',parseInt(this.value)||1);"/>
+        </div>
+        <div class="event-field" style="grid-column:span 3">
+          <div class="event-lbl">Extra Payment Amount $</div>
+          <input class="event-inp" type="text" placeholder="e.g. 500,000" value="${ev.amount||''}"
+            oninput="evVal(${ev.id},'amount',this.value);"/>
+        </div>
+        <div></div>`;
+    }
+
+    div.innerHTML = `${badge}${fields}<button class="del-btn" onclick="removeEvent(${ev.id})">✕</button>`;
+    list.appendChild(div);
+  });
+
+  // summary badge
+  const loans=events.filter(e=>e.type==='loan').length,
+        sales=events.filter(e=>e.type==='sale').length,
+        lumps=events.filter(e=>e.type==='lump').length;
+  const parts=[];
+  if(loans) parts.push(`${loans} loan draw${loans>1?'s':''}`);
+  if(sales) parts.push(`${sales} sale${sales>1?'s':''}`);
+  if(lumps) parts.push(`${lumps} payment${lumps>1?'s':''}`);
+  document.getElementById('event-summary').textContent = parts.join(' · ');
+
+  // update previews
+  refreshSalePreviews();
+  refreshLoanPreviews();
+}
+
+function refreshLoanPreviews(){
+  const otherIncome = parseInp('inp-otherincome');
+  // estimate projected stock value and loan balance at each loan event year
+  const sharePrice  = parseInp('inp-shareprice');
+  const sharesOwned = parseInp('inp-shares');
+  const position    = parseInp('inp-position');
+  const basis       = parseInp('inp-basis');
+  const defaultLump = parseInp('inp-lump');
+  const intRate     = parseF('inp-interest');
+  const intR        = intRate > 0 ? intRate/100 : 0.055;
+  const gr          = growthRates();
+  const effectivePos= (sharePrice>0&&sharesOwned>0) ? sharePrice*sharesOwned : position;
+  if(!effectivePos) return;
+
+  const remaining  = effectivePos * (1 - sellPct);
+  let   loanEst    = remaining * ltv;
+  let   stockEst   = remaining;
+  let   priceEst   = sharePrice > 0 ? sharePrice : 0;
+
+  events.filter(e=>e.type==='loan').forEach(ev=>{
+    const targetYr = ev.year || 1;
+    const evLTV    = parseFloat(ev.ltv)/100 || 0;
+    const evPrOvr  = parseFloat((ev.price||'').replace(/[^0-9.]/g,''))||0;
+
+    // fast-forward stock and loan to target year
+    let sv = stockEst, lb = loanEst, pr = priceEst;
+    for(let y=1; y<=targetYr; y++){
+      const g = growthForYear(y, gr);
+      sv = sv * (1+g);
+      pr = pr * (1+g);
+      const ann  = lb * intR;
+      const lump = Math.min(defaultLump, lb + ann);
+      lb = Math.max(0, lb + ann - lump);
+    }
+    if(evPrOvr > 0) pr = evPrOvr;
+
+    const drawAmt  = Math.max(0, sv * evLTV - lb);
+    const newTotal = lb + drawAmt;
+    const newAnnInt= newTotal * intR;
+
+    const el = document.getElementById(`ev-loan-preview-${ev.id}`);
+    if(el){
+      if(!evLTV){
+        el.style.color = '#7a6a50';
+        el.textContent = 'Enter LTV %';
+      } else if(evLTV <= lb/sv){
+        const liveLTV = (lb/sv*100).toFixed(1);
+        el.style.color = '#eb5757';
+        el.textContent = `⚠ ${(evLTV*100).toFixed(0)}% is below live LTV of ${liveLTV}% — use Lump Sum instead`;
+      } else {
+        el.style.color = '#c9a84c';
+        el.textContent = fmt(newTotal);
+      }
+    }
+  });
+}
+
+// ── projection engine ─────────────────────────────────────────────────────
+function buildProjection(){
+  selectedState = document.getElementById('inp-state')?.value || 'CA';
+  const otherIncome = parseInp('inp-otherincome');
+  const sharePrice  = parseInp('inp-shareprice');
+  const sharesOwned = parseInp('inp-shares');
+  const outstanding = parseInp('inp-outstanding');
+  const position    = parseInp('inp-position');
+  const basis       = parseInp('inp-basis');
+  const defaultLump = parseInp('inp-lump');
+  const gr          = growthRates();
+  const intRate     = parseF('inp-interest');
+  INT = intRate > 0 ? intRate/100 : 0.055;
+
+  const effectivePos = (sharePrice>0 && sharesOwned>0) ? sharePrice*sharesOwned : position;
+  if(!effectivePos) return null;
+
+  // IPO sell — progressive tax on the gain
+  const sellAmt    = effectivePos * sellPct;
+  const gainOnSale = Math.max(0, sellAmt - basis*(sellAmt/effectivePos));
+  const taxOnSale  = calcCapGainsTax(gainOnSale, otherIncome, filingStatus, selectedState);
+  const netSale    = sellAmt - taxOnSale;
+  TAX = gainOnSale > 0 ? taxOnSale/gainOnSale : getEffectiveRate(1000000, otherIncome, filingStatus, selectedState);
+  const remaining  = effectivePos - sellAmt;
+
+  // IPO loan
+  let loanBal  = remaining * ltv;
+  let stockVal = remaining;
+  let sharesHeld = sharesOwned > 0 ? sharesOwned * (1 - sellPct) : (remaining / sharePrice || 0);
+  let ipoPrice = sharePrice > 0 ? sharePrice : 0;
+  let cumulInt = 0;
+  let cumulTax = taxOnSale;
+  let totalLoanDrawn = loanBal;
+
+  const mktCap0 = (ipoPrice>0 && outstanding>0) ? ipoPrice*outstanding : 0;
+
+  const rows = [];
+  const ipoEvents = [`Initial loan: ${fmt(loanBal)} @ ${(ltv*100).toFixed(0)}% LTV`];
+  if(sellAmt>0) ipoEvents.push(`Sold ${(sellPct*100).toFixed(0)}%: ${fmt(sellAmt)}, tax: ${fmt(taxOnSale)}`);
+
+  rows.push({
+    yr:0, stockVal, soldAmt:sellAmt, taxOnSale, netSale,
+    loanBal, ltvLive: remaining>0?loanBal/stockVal:0,
+    annInt:0, lumpPaid:0, cumulInt:0,
+    netEquity: stockVal-loanBal, vsCA:0,
+    sharePrice:ipoPrice, mktCap:mktCap0,
+    sharesHeld, totalLoanDrawn,
+    eventNotes: ipoEvents
+  });
+
+  // reference: sell all at IPO, progressive tax
+  const sellAllGain = effectivePos - basis;
+  const sellAllTax  = calcCapGainsTax(sellAllGain, otherIncome, filingStatus, selectedState);
+  const sellAllCash = effectivePos - sellAllTax;
+
+  for(let y=1; y<=years; y++){
+    const gRate = growthForYear(y, gr);
+    stockVal  = stockVal * (1 + gRate);
+    ipoPrice  = ipoPrice * (1 + gRate);
+    const mktCap = (ipoPrice>0 && outstanding>0) ? ipoPrice*outstanding : 0;
+
+    const yearEvents = events.filter(e=>e.yr===y || e.year===y);
+    const eventNotes = [];
+    let extraLump = 0;
+    let yrSoldAmt = 0, yrTaxOnSale = 0, yrNetSale = 0;
+
+    for(const ev of yearEvents){
+      const evPrice = (parseFloat(ev.price)||0) > 0 ? parseFloat(ev.price) : ipoPrice;
+
+      if(ev.type === 'loan'){
+        if(parseFloat(ev.price)||0 > 0) ipoPrice = parseFloat(ev.price);
+        const evLTV   = parseFloat(ev.ltv)/100 || 0;
+        if(!evLTV){ eventNotes.push(`📥 Loan draw skipped — no LTV entered`); continue; }
+        const evInt   = parseFloat(ev.intRate)||0;
+        if(evInt > 0) INT = evInt/100;
+        const drawAmt = Math.max(0, stockVal * evLTV - loanBal);
+        if(drawAmt > 0){
+          loanBal += drawAmt;
+          totalLoanDrawn += drawAmt;
+          eventNotes.push(`📥 Loan draw: ${fmt(drawAmt)} @ ${fmt(ipoPrice)}/sh · ${(evLTV*100).toFixed(0)}% LTV · ${evInt||((INT*100).toFixed(1))}% rate`);
+        }
+      } else if(ev.type === 'sale'){
+        const saleShares = parseFloat((ev.sharesAmt||'').replace(/[^0-9.]/g,'')) || 0;
+        if(saleShares <= 0) continue;
+        // if price override entered, use it as the year's share price too
+        if(parseFloat(ev.price)||0 > 0) ipoPrice = parseFloat(ev.price);
+        const saleDollars = saleShares * evPrice;
+        if(saleDollars > 0 && saleDollars <= stockVal){
+          const gain    = Math.max(0, saleDollars - basis * (saleDollars/stockVal));
+          const tax     = calcCapGainsTax(gain, otherIncome, filingStatus, selectedState);
+          const netProc = saleDollars - tax;
+          cumulTax   += tax;
+          yrSoldAmt  += saleDollars;
+          yrTaxOnSale+= tax;
+          yrNetSale  += netProc;
+          stockVal   -= saleDollars;
+          sharesHeld  = Math.max(0, sharesHeld - saleShares);
+          eventNotes.push(`💰 Sold ${Math.round(saleShares).toLocaleString('en-US')} sh @ ${fmt(evPrice)}/sh = ${fmt(saleDollars)} · tax: ${fmt(tax)} · net: ${fmt(netProc)}`);
+        }
+      } else if(ev.type === 'lump'){
+        const extra = parseFloat((ev.amount||'').replace(/[^0-9.]/g,'')) || 0;
+        extraLump += extra;
+        if(extra>0) eventNotes.push(`💳 Extra lump sum: ${fmt(extra)}`);
+      }
+    }
+
+    // interest + repayment
+    const annInt = loanBal * INT;
+    cumulInt += annInt;
+    const totalLump = Math.min(defaultLump + extraLump, loanBal + annInt);
+    loanBal = Math.max(0, loanBal + annInt - totalLump);
+
+    const ltvLive   = stockVal > 0 ? loanBal/stockVal : 0;
+    const netEquity = stockVal - loanBal;
+
+    // vs sell-all: reinvest at same growth path
+    const reinvested = sellAllCash * (stockVal / (effectivePos - sellAmt || effectivePos));
+    const vsCA = netEquity - reinvested;
+
+    rows.push({
+      yr:y, stockVal,
+      soldAmt:yrSoldAmt, taxOnSale:yrTaxOnSale, netSale:yrNetSale,
+      loanBal, ltvLive, annInt, lumpPaid:totalLump, cumulInt,
+      netEquity, vsCA, sharePrice:ipoPrice, mktCap,
+      sharesHeld, totalLoanDrawn, eventNotes
+    });
+  }
+
+  return {rows, sellAmt, taxOnSale, netSale, loanBal0: remaining*ltv, effectivePos, cumulTax};
+}
+
+// ── main update ───────────────────────────────────────────────────────────
+function update(){
+  const result = buildProjection();
+  if(!result){ clearUI(); return; }
+  const {rows, sellAmt, taxOnSale, netSale, loanBal0, effectivePos, cumulTax} = result;
+  const lastRow  = rows[rows.length-1];
+  const totInt   = rows.slice(1).reduce((s,r)=>s+r.annInt, 0);
+  const totLump  = rows.slice(1).reduce((s,r)=>s+r.lumpPaid, 0);
+  const gr       = growthRates();
+
+  const stateInfo  = STATE_DATA[selectedState];
+  const stateName  = stateInfo ? stateInfo.name : 'California';
+  const otherInc   = parseInp('inp-otherincome');
+  const effRate    = getEffectiveRate(Math.max(sellAmt - parseInp('inp-basis'), 1000000), otherInc, filingStatus, selectedState);
+  const totalPct   = (effRate*100).toFixed(1);
+  TAX = effRate;
+
+  // update effective rate display
+  const rateEl = document.getElementById('inp-taxrate-display');
+  if(rateEl) rateEl.value = `${totalPct}% effective on this sale`;
+
+  document.getElementById('main-subtitle').textContent =
+    `${stateName} · ${filingStatus==='mfj'?'Married Filing Jointly':'Single'} · Progressive brackets · All figures live`;
+
+  // margin warning
+  const warnYrs = rows.filter(r=>r.yr>0 && r.ltvLive > ltv+0.15);
+  document.getElementById('warn-banner').style.display = warnYrs.length ? 'block' : 'none';
+
+  // spotlight top
+  document.getElementById('spot-top').innerHTML = `
+    <div class="spot-card gold">
+      <div class="spot-val hi">${fmt(effectivePos)}</div>
+      <div class="spot-label">Position at IPO</div>
+      <div class="spot-sub">Total SpaceX equity</div>
+    </div>
+    <div class="spot-card red">
+      <div class="spot-val neg">${fmt(taxOnSale)}</div>
+      <div class="spot-label">Tax on IPO Sale</div>
+      <div class="spot-sub">${(sellPct*100).toFixed(0)}% sold · ${totalPct}% effective · ${selectedState}</div>
+    </div>
+    <div class="spot-card gold">
+      <div class="spot-val hi">${fmt(loanBal0)}</div>
+      <div class="spot-label">IPO Loan</div>
+      <div class="spot-sub">${(ltv*100).toFixed(0)}% LTV · zero tax</div>
+    </div>
+    <div class="spot-card green">
+      <div class="spot-val pos">${fmt(netSale)}</div>
+      <div class="spot-label">Net After Sale</div>
+      <div class="spot-sub">After ${(sellPct*100).toFixed(0)}% sold · tax paid</div>
+    </div>
+    <div class="spot-card blue">
+      <div class="spot-val" style="color:#4a9ece">${fmt(lastRow.netEquity)}</div>
+      <div class="spot-label">Net Equity Yr ${years}</div>
+      <div class="spot-sub">Stock minus loan</div>
+    </div>`;
+
+  const advantage = taxOnSale - totInt;
+  const totalDrawn = lastRow.totalLoanDrawn;
+  document.getElementById('spot-bot').innerHTML = `
+    <div class="spot-card">
+      <div class="spot-val">${fmt(loanBal0*INT)}</div>
+      <div class="spot-label">Yr 1 Interest</div>
+      <div class="spot-sub">${(INT*100).toFixed(1)}% on IPO loan</div>
+    </div>
+    <div class="spot-card red">
+      <div class="spot-val neg">${fmt(totInt)}</div>
+      <div class="spot-label">Total Interest (${years}yr)</div>
+      <div class="spot-sub">Cumulative cost</div>
+    </div>
+    <div class="spot-card">
+      <div class="spot-val dim">${fmt(totLump)}</div>
+      <div class="spot-label">Total Lump Sums</div>
+      <div class="spot-sub">Principal repaid</div>
+    </div>
+    <div class="spot-card gold">
+      <div class="spot-val hi">${fmt(totalDrawn)}</div>
+      <div class="spot-label">Total Loans Drawn</div>
+      <div class="spot-sub">All draws combined</div>
+    </div>
+    <div class="spot-card ${advantage>=0?'green':'red'}">
+      <div class="spot-val ${advantage>=0?'pos':'neg'}">${advantage>=0?'+':''}${fmt(advantage)}</div>
+      <div class="spot-label">Tax Saved vs Interest</div>
+      <div class="spot-sub">Borrow net advantage</div>
+    </div>`;
+
+  // table title
+  document.getElementById('table-title').textContent =
+    `Year-by-Year · ${(sellPct*100).toFixed(0)}% IPO Sell · ${(ltv*100).toFixed(0)}% Initial LTV · Growth: ${gr[0]}%/${gr[1]}%/${gr[2]}%/${gr[3]}% · ${events.length} events`;
+
+  // table rows
+  const marginThresh = ltv + 0.15;
+  document.getElementById('table-body').innerHTML = rows.map(r=>{
+    const cls      = r.yr===0 ? 'yr0' : (r.ltvLive > marginThresh ? 'margin-warn' : '');
+    const ltvClass = r.ltvLive > marginThresh ? 'neg' : r.ltvLive > ltv ? 'neg' : 'pos';
+    const evHtml   = r.eventNotes && r.eventNotes.length ? r.eventNotes.join('<br>') : '—';
+    return `<tr class="${cls}">
+      <td>${r.yr===0?'IPO':'Yr '+r.yr}</td>
+      <td class="hi">${r.sharePrice>0?fmt(r.sharePrice):'—'}</td>
+      <td class="${r.mktCap>0?'hi':'dim'}">${r.mktCap>0?fmtBig(r.mktCap):'—'}</td>
+      <td class="hi">${fmt(r.stockVal)}</td>
+      <td class="${r.soldAmt>0?'neg':'dim'}">${r.soldAmt>0?fmt(r.soldAmt):'—'}</td>
+      <td class="${r.taxOnSale>0?'neg':'dim'}">${r.taxOnSale>0?fmt(r.taxOnSale):'—'}</td>
+      <td class="${r.netSale>0?'pos':'dim'}">${r.netSale>0?fmt(r.netSale):'—'}</td>
+      <td>${fmt(r.loanBal)}</td>
+      <td class="${ltvClass}">${fmtP(r.ltvLive)}</td>
+      <td class="${r.annInt>0?'neg':'dim'}">${r.annInt>0?fmt(r.annInt):'—'}</td>
+      <td class="${r.lumpPaid>0?'pos':'dim'}">${r.lumpPaid>0?fmt(r.lumpPaid):'—'}</td>
+      <td class="neg">${r.cumulInt>0?fmt(r.cumulInt):'—'}</td>
+      <td class="pos">${fmt(r.netEquity)}</td>
+      <td class="${r.vsCA>=0?'pos':'neg'}">${r.yr>0?(r.vsCA>=0?'+':'')+fmt(r.vsCA):'—'}</td>
+      <td class="${r.loanBal>0?'hi':'dim'}">${r.loanBal>0&&r.sharePrice>0?fmtSh(r.loanBal/r.sharePrice):r.loanBal>0?'—':'✓ Paid'}</td>
+      <td class="${r.annInt>0?'hi':'dim'}">${r.annInt>0&&r.sharePrice>0?fmtSh((r.annInt+r.lumpPaid)/r.sharePrice):'—'}</td>
+      <td class="event-td">${evHtml}</td>
+    </tr>`;
+  }).join('');
+
+  renderChart(rows);
+  renderInsights(loanBal0, totInt, taxOnSale, rows, lastRow);
+  renderTaxTable();
+}
+
+function renderTaxTable(){
+  const otherIncome = parseInp('inp-otherincome');
+  const basis       = parseInp('inp-basis');
+  const position    = parseInp('inp-position');
+  const fs          = filingStatus;
+  const sc          = selectedState;
+  const stData      = STATE_DATA[sc];
+  const stateName   = stData ? stData.name : sc;
+
+  // Sale amounts: 5% increments of position, plus some fixed milestones
+  const pos = position || 1000000;
+  const saleAmounts = [
+    pos*0.05, pos*0.10, pos*0.15, pos*0.20, pos*0.25,
+    pos*0.30, pos*0.40, pos*0.50, pos*0.75, pos*1.00
+  ];
+
+  document.getElementById('tax-table-title').textContent =
+    `Capital Gains Tax Breakdown — ${stateName} · ${fs==='mfj'?'Married Filing Jointly':'Single'} · Other Income: ${fmt(otherIncome)}`;
+
+  document.getElementById('tax-breakdown-body').innerHTML = saleAmounts.map((saleAmt, i)=>{
+    const gain = Math.max(0, saleAmt - basis*(saleAmt/pos));
+
+    // Federal LTCG portion
+    const fedBrackets = FED_BRACKETS[fs];
+    const fedOnTotal  = applyBrackets(fedBrackets, otherIncome + gain);
+    const fedOnOther  = applyBrackets(fedBrackets, otherIncome);
+    const fedTax      = fedOnTotal - fedOnOther;
+    const fedRate     = gain>0 ? fedTax/gain : 0;
+
+    // NIIT
+    const niitThresh  = NIIT_THRESH[fs];
+    const niitBase    = Math.max(0, Math.min(gain, (otherIncome + gain) - niitThresh));
+    const niitTax     = niitBase * 0.038;
+
+    // State
+    let stateTax = 0, stateRate = 0;
+    if(stData){
+      const stBrackets  = stData[fs] || stData.single;
+      const stOnTotal   = applyBrackets(stBrackets, otherIncome + gain);
+      const stOnOther   = applyBrackets(stBrackets, otherIncome);
+      stateTax          = stOnTotal - stOnOther;
+      stateRate         = gain>0 ? stateTax/gain : 0;
+    }
+
+    const totalTax  = fedTax + niitTax + stateTax;
+    const netProc   = saleAmt - totalTax;
+    const effRate   = gain>0 ? totalTax/gain : 0;
+    const shade     = i%2===0 ? '' : 'background:rgba(255,255,255,0.02)';
+    const pct       = ((saleAmt/pos)*100).toFixed(0);
+
+    return `<tr style="${shade}">
+      <td class="hi">${fmt(saleAmt)} <span class="dim" style="font-size:10px">(${pct}%)</span></td>
+      <td>${fmt(gain)}</td>
+      <td class="dim">${(fedRate*100).toFixed(1)}%</td>
+      <td class="neg">${fmt(fedTax)}</td>
+      <td class="neg">${fmt(niitTax)}</td>
+      <td class="dim">${(stateRate*100).toFixed(1)}%</td>
+      <td class="neg">${fmt(stateTax)}</td>
+      <td class="neg" style="font-weight:600">${fmt(totalTax)}</td>
+      <td class="pos" style="font-weight:600">${fmt(netProc)}</td>
+      <td class="hi">${(effRate*100).toFixed(1)}%</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderChart(rows){
+  const labels = rows.map(r=>r.yr===0?'IPO':'Yr '+r.yr);
+  if(chart) chart.destroy();
+  chart = new Chart(document.getElementById('myChart'),{
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        {label:'Stock Value',     data:rows.map(r=>Math.round(r.stockVal)),   borderColor:'#c9a84c', backgroundColor:'rgba(201,168,76,0.07)', tension:0.3, fill:true,  pointRadius:3},
+        {label:'Net Equity',      data:rows.map(r=>Math.round(r.netEquity)),  borderColor:'#6fcf97', backgroundColor:'rgba(111,207,151,0.05)', tension:0.3, fill:true,  pointRadius:3},
+        {label:'Loan Balance',    data:rows.map(r=>Math.round(r.loanBal)),    borderColor:'#eb5757', backgroundColor:'rgba(235,87,87,0.04)',   tension:0.3, fill:false, pointRadius:3},
+        {label:'Cumul. Interest', data:rows.map(r=>Math.round(r.cumulInt)),   borderColor:'#9b7dca', backgroundColor:'transparent',           tension:0.3, fill:false, pointRadius:3, borderDash:[4,3]},
+      ]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        legend:{labels:{color:'#a09070',font:{size:11}}},
+        tooltip:{backgroundColor:'#0d1527',borderColor:'rgba(201,168,76,0.3)',borderWidth:1,titleColor:'#c9a84c',bodyColor:'#e8dcc8',
+          callbacks:{label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.raw)}`}}
+      },
+      scales:{
+        x:{ticks:{color:'#a09070',font:{size:10}}, grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#a09070',font:{size:10}, callback:v=>v>=1e6?`$${(v/1e6).toFixed(1)}M`:`$${(v/1000).toFixed(0)}K`}, grid:{color:'rgba(255,255,255,0.05)'}}
+      }
+    }
+  });
+}
+
+function renderInsights(loanBal0, totInt, taxOnSale, rows, lastRow){
+  const payoffYr = rows.find(r=>r.yr>0&&r.loanBal<=0);
+  const defaultLump = parseInp('inp-lump');
+  const loanEvents = events.filter(e=>e.type==='loan').length;
+  document.getElementById('insights-wrap').innerHTML = `
+    <div class="insight-card">
+      <div class="insight-title">Borrow Strategy</div>
+      <div class="insight-body">
+        Initial IPO loan of ${fmt(loanBal0)} avoids <span class="neg">${fmt(taxOnSale)}</span> in immediate tax.
+        ${loanEvents>0?`<strong>${loanEvents} additional loan draw${loanEvents>1?'s':''}</strong> increase total liquidity further.`:''}
+        Total interest over ${years} years at ${(INT*100).toFixed(2)}% is <span class="neg">${fmt(totInt)}</span>.
+        ${taxOnSale>totInt ? `<strong class="pos">Net saving vs. selling: +${fmt(taxOnSale-totInt)}</strong>.` : `<span class="neg">Interest exceeds IPO tax avoided — review event timeline.</span>`}
+        ${payoffYr ? `Loan fully repaid by <strong class="pos">Year ${payoffYr.yr}</strong>.` : defaultLump>0 ? 'Loan not fully repaid within projection window.' : 'Add lump sum payments to accelerate payoff.'}
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-title">Margin Call Risk</div>
+      <div class="insight-body">
+        Margin call triggers if live LTV drifts above initial threshold (+15% shown here).
+        At <span class="hi">${(ltv*100).toFixed(0)}% initial LTV</span>, new loan draws in later years can temporarily push LTV higher — watch the Live LTV column.
+        Net equity at Yr ${years}: <strong class="pos">${fmt(lastRow.netEquity)}</strong>.
+        ${defaultLump>0 ? `Default ${fmt(defaultLump)}/yr lump sum helps reduce balance each year.` : 'Add lump sum payments to reduce LTV over time.'}
+      </div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-title">Estate Planning</div>
+      <div class="insight-body">
+        At death, heirs receive a stepped-up cost basis — the deferred capital gain is permanently eliminated.
+        Outstanding loan balance is repaid from the estate; remaining equity passes free of the embedded gain.
+        Total loan principal drawn across all events: <strong class="hi">${fmt(lastRow.totalLoanDrawn)}</strong>.
+        Coordinate IDGT / SLAT trust structures before IPO to maximise transfer efficiency.
+      </div>
+    </div>`;
+}
+
+function clearUI(){
+  document.getElementById('spot-top').innerHTML='';
+  document.getElementById('spot-bot').innerHTML='';
+  document.getElementById('table-body').innerHTML='';
+  document.getElementById('insights-wrap').innerHTML='';
+  if(chart){chart.destroy();chart=null;}
+}
+
+// ── Excel export ──────────────────────────────────────────────────────────
+function exportExcel(){
+  const result = buildProjection();
+  if(!result){ alert('Enter your position values first.'); return; }
+  const {rows, sellAmt, taxOnSale, netSale, loanBal0, effectivePos} = result;
+
+  const stData    = STATE_DATA[selectedState];
+  const stateName = stData ? stData.name : selectedState;
+  const otherInc  = parseInp('inp-otherincome');
+  const basis     = parseInp('inp-basis');
+  const gr        = growthRates();
+  const wb        = XLSX.utils.book_new();
+
+  // ── helpers ──
+  const n   = v => Math.round(v);
+  const pct = v => (v*100).toFixed(1)+'%';
+
+  // ─── Sheet 1: Projection ────────────────────────────────────────────────
+  const projHeaders = [
+    'Year','Share Price','Company Valuation','Stock Value',
+    'Sold','Tax on Sale','Net After Sale',
+    'Loan Balance','Live LTV %','Annual Interest',
+    'Lump Sum Paid','Cumul. Interest','Net Equity',
+    'vs. Sell All','Sh. to Pay Off Loan','Sh. for Int+Lump','Events'
+  ];
+  const projData = rows.map(r=>([
+    r.yr===0?'IPO':'Yr '+r.yr,
+    n(r.sharePrice), n(r.mktCap), n(r.stockVal),
+    r.soldAmt>0?n(r.soldAmt):'', r.taxOnSale>0?n(r.taxOnSale):'', r.netSale>0?n(r.netSale):'',
+    n(r.loanBal), pct(r.ltvLive), n(r.annInt),
+    r.lumpPaid>0?n(r.lumpPaid):'', r.cumulInt>0?n(r.cumulInt):'', n(r.netEquity),
+    r.yr>0?n(r.vsCA):'',
+    r.loanBal>0&&r.sharePrice>0?Math.ceil(r.loanBal/r.sharePrice):'',
+    r.annInt>0&&r.sharePrice>0?Math.ceil((r.annInt+r.lumpPaid)/r.sharePrice):'',
+    r.eventNotes&&r.eventNotes.length?r.eventNotes.join(' | '):''
+  ]));
+  const projWs = XLSX.utils.aoa_to_sheet([projHeaders, ...projData]);
+  projWs['!cols'] = projHeaders.map((_,i)=>({wch: i===16?40:i<2?8:14}));
+  XLSX.utils.book_append_sheet(wb, projWs, 'Projection');
+
+  // ─── Sheet 2: Tax Breakdown ──────────────────────────────────────────────
+  const pos = effectivePos;
+  const taxHeaders = [
+    'Sale Amount','% of Position','Capital Gain',
+    'Fed LTCG Rate %','Fed LTCG Tax','NIIT Tax',
+    'State Rate %','State Tax','Total Tax','Net Proceeds','Effective Rate %'
+  ];
+  const saleAmounts = [pos*0.05,pos*0.10,pos*0.15,pos*0.20,pos*0.25,
+                       pos*0.30,pos*0.40,pos*0.50,pos*0.75,pos*1.00];
+  const taxData = saleAmounts.map(saleAmt=>{
+    const gain        = Math.max(0, saleAmt - basis*(saleAmt/pos));
+    const fedBrackets = FED_BRACKETS[filingStatus];
+    const fedTax      = applyBrackets(fedBrackets, otherInc+gain) - applyBrackets(fedBrackets, otherInc);
+    const niitBase    = Math.max(0, Math.min(gain,(otherInc+gain)-NIIT_THRESH[filingStatus]));
+    const niitTax     = niitBase * 0.038;
+    let stateTax = 0;
+    if(stData){
+      const stB = stData[filingStatus] || stData.single;
+      stateTax  = applyBrackets(stB, otherInc+gain) - applyBrackets(stB, otherInc);
+    }
+    const totalTax  = fedTax + niitTax + stateTax;
+    const fedRate   = gain > 0 ? (fedTax/gain*100).toFixed(1) : '0.0';
+    const stateRate = gain > 0 ? (stateTax/gain*100).toFixed(1) : '0.0';
+    const effRate   = gain > 0 ? (totalTax/gain*100).toFixed(1) : '0.0';
+    const pctPos    = (saleAmt/pos*100).toFixed(0)+'%';
+    return [
+      n(saleAmt), pctPos, n(gain),
+      fedRate+'%', n(fedTax), n(niitTax),
+      stateRate+'%', n(stateTax),
+      n(totalTax), n(saleAmt-totalTax), effRate+'%'
+    ];
+  });
+
+  // Add metadata rows at top of tax sheet
+  const taxMeta = [
+    [`SpaceX IPO — Capital Gains Tax Breakdown`],
+    [`State: ${stateName}  |  Filing: ${filingStatus==='mfj'?'Married Filing Jointly':'Single'}  |  Other Income: $${n(otherInc).toLocaleString()}  |  Cost Basis: $${n(basis).toLocaleString()}`],
+    [],
+    taxHeaders,
+    ...taxData
+  ];
+  const taxWs = XLSX.utils.aoa_to_sheet(taxMeta);
+  taxWs['!cols'] = taxHeaders.map(()=>({wch:16}));
+  XLSX.utils.book_append_sheet(wb, taxWs, 'Tax Breakdown');
+
+  // ─── Sheet 3: Inputs & Summary ───────────────────────────────────────────
+  const now = new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'});
+  const summaryData = [
+    ['SpaceX IPO — Equity Planning Model'],
+    [`Generated: ${now}`],
+    [],
+    ['── INPUTS ──'],
+    ['IPO Share Price',             `$${parseInp('inp-shareprice').toLocaleString()}`],
+    ['Your Shares Owned',           parseInp('inp-shares').toLocaleString()],
+    ['Total Position Value',        `$${n(effectivePos).toLocaleString()}`],
+    ['Outstanding Shares',          parseInp('inp-outstanding').toLocaleString()],
+    ['Growth Yr 1–5',               parseF('inp-growth1')+'%'],
+    ['Growth Yr 6–10',              parseF('inp-growth2')+'%'],
+    ['Growth Yr 11–15',             parseF('inp-growth3')+'%'],
+    ['Growth Yr 16–25',             parseF('inp-growth4')+'%'],
+    ['Loan Interest Rate',          parseF('inp-interest')+'%'],
+    ['Default Annual Lump Sum',     `$${n(parseInp('inp-lump')).toLocaleString()}`],
+    ['Cost Basis',                  `$${n(basis).toLocaleString()}`],
+    ['Other Annual Income',         `$${n(otherInc).toLocaleString()}`],
+    ['State of Residency',          stateName],
+    ['Filing Status',               filingStatus==='mfj'?'Married Filing Jointly':'Single'],
+    ['% Sold at IPO',               (sellPct*100).toFixed(0)+'%'],
+    ['Initial LTV',                 (ltv*100).toFixed(0)+'%'],
+    ['Projection Period',           years+' years'],
+    [],
+    ['── SUMMARY ──'],
+    ['Total Position at IPO',       `$${n(effectivePos).toLocaleString()}`],
+    ['IPO Loan',                    `$${n(loanBal0).toLocaleString()}`],
+    ['Tax on IPO Sale',             `$${n(taxOnSale).toLocaleString()}`],
+    ['Net After IPO Sale',          `$${n(netSale).toLocaleString()}`],
+    ['Net Equity at Year '+years,   `$${n(rows[rows.length-1].netEquity).toLocaleString()}`],
+    ['Total Interest ('+years+'yr)',`$${n(rows.slice(1).reduce((s,r)=>s+r.annInt,0)).toLocaleString()}`],
+    ['Total Lump Sums',             `$${n(rows.slice(1).reduce((s,r)=>s+r.lumpPaid,0)).toLocaleString()}`],
+    ['Total Loans Drawn',           `$${n(rows[rows.length-1].totalLoanDrawn).toLocaleString()}`],
+    [],
+    ['── EVENTS ──'],
+    ['Type','Year','Details'],
+    ...events.map(ev=>[
+      ev.type==='loan'?'Loan Draw':ev.type==='sale'?'Share Sale':'Lump Sum',
+      ev.year||1,
+      ev.type==='loan'  ? `LTV: ${ev.ltv||'?'}% · Price: ${ev.price||'model'} · Rate: ${ev.intRate||'default'}%` :
+      ev.type==='sale'  ? `Shares: ${ev.sharesAmt||'?'} · Price: ${ev.price||'model'}` :
+                          `Amount: $${ev.amount||'?'}`
+    ])
+  ];
+  const summWs = XLSX.utils.aoa_to_sheet(summaryData);
+  summWs['!cols'] = [{wch:28},{wch:30}];
+  XLSX.utils.book_append_sheet(wb, summWs, 'Inputs & Summary');
+
+  // ── Save ──
+  const dateStr = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `SpaceX_Model_${stateName.replace(/\s/g,'_')}_${dateStr}.xlsx`);
+}
+
+// ── toggle listeners ──────────────────────────────────────────────────────
+document.getElementById('sell-btns').addEventListener('click',e=>{
+  if(!e.target.dataset.sell) return;
+  sellPct=parseFloat(e.target.dataset.sell);
+  document.querySelectorAll('#sell-btns .pill').forEach(b=>b.classList.toggle('active',b===e.target));
+  update(); saveState();
+});
+document.getElementById('ltv-btns').addEventListener('click',e=>{
+  if(!e.target.dataset.ltv) return;
+  ltv=parseFloat(e.target.dataset.ltv);
+  document.querySelectorAll('#ltv-btns .pill').forEach(b=>b.classList.toggle('active',b===e.target));
+  update(); saveState();
+});
+document.getElementById('yr-btns').addEventListener('click',e=>{
+  if(!e.target.dataset.yr) return;
+  years=parseInt(e.target.dataset.yr);
+  document.querySelectorAll('#yr-btns .pill').forEach(b=>b.classList.toggle('active',b===e.target));
+  update(); saveState();
+});
+
+// ── localStorage ──────────────────────────────────────────────────────────
+const STORE_KEY = 'spacex_model_v7';
+const TEXT_IDS  = ['inp-shareprice','inp-shares','inp-outstanding','inp-growth1','inp-growth2','inp-growth3','inp-growth4','inp-lump','inp-interest','inp-basis','inp-otherincome'];
+const SELECT_IDS = ['inp-state'];
+
+function saveState(){
+  const state = {};
+  TEXT_IDS.forEach(id => state[id] = document.getElementById(id).value);
+  state['inp-state']   = document.getElementById('inp-state').value;
+  state.filingStatus   = filingStatus;
+  state.sellPct = sellPct; state.ltv = ltv; state.years = years;
+  state.events  = events;
+  state.eventIdCounter = eventIdCounter;
+  localStorage.setItem(STORE_KEY, JSON.stringify(state));
+}
+
+function loadState(){
+  const raw = localStorage.getItem(STORE_KEY);
+  if(!raw) return false;
+  try{
+    const s = JSON.parse(raw);
+    TEXT_IDS.forEach(id=>{ if(s[id]!==undefined) document.getElementById(id).value=s[id]; });
+    if(s['inp-state']) document.getElementById('inp-state').value = s['inp-state'];
+    if(s.filingStatus) setFiling(s.filingStatus);
+    if(s.sellPct!=null){ sellPct=s.sellPct; document.querySelectorAll('#sell-btns .pill').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.sell)===sellPct)); }
+    if(s.ltv!=null)    { ltv=s.ltv;         document.querySelectorAll('#ltv-btns .pill').forEach(b=>b.classList.toggle('active',parseFloat(b.dataset.ltv)===ltv)); }
+    if(s.years!=null)  { years=s.years;     document.querySelectorAll('#yr-btns .pill').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.yr)===years)); }
+    if(s.events)       { events=s.events; eventIdCounter=s.eventIdCounter||events.length+1; }
+    return true;
+  } catch(e){ return false; }
+}
+
+// wrap update to auto-save
+const _update = update;
+update = function(){ _update(); saveState(); };
+
+// ── init ──────────────────────────────────────────────────────────────────
+buildStateDropdown();
+const restored = loadState();
+if(!restored){
+  document.getElementById('inp-shareprice').value  = '632';
+  document.getElementById('inp-shares').value      = '1,000';
+  document.getElementById('inp-outstanding').value = '191,252,199,200';
+  document.getElementById('inp-growth1').value     = '25';
+  document.getElementById('inp-growth2').value     = '20';
+  document.getElementById('inp-growth3').value     = '15';
+  document.getElementById('inp-growth4').value     = '10';
+  document.getElementById('inp-interest').value    = '5.5';
+}
+calcPosition();
+renderEventList();
+update();
+</script>
+</div><!-- /page-wrap -->
+</body>
+</html>
